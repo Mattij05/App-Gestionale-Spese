@@ -214,6 +214,8 @@ details[open] summary svg{transform:rotate(180deg)}
 .ems{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .ems button{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:22px}
 .ems button.on{border:2px solid var(--acc)}
+.cg button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.more{display:block;margin:-6px auto 14px;padding:8px 14px;font-size:13px;font-weight:600;color:var(--mute)}
 /* entrate */
 .in{color:var(--inc)}
 .io{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
@@ -259,11 +261,13 @@ details[open] summary svg{transform:rotate(180deg)}
 <script>
 /* ---------- dati di base ---------- */
 const MN=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
-const CATS=[['Casa','🏠'],['Spesa','🛒'],['Trasporti','🚗'],['Svago','🎬'],['Ristoranti','🍽️'],['Salute','💊'],['Shopping','🛍️'],['Altro','✨']];
-const ICATS=[['Stipendio','💼'],['Bonus','🎉'],['Regalo','🎁'],['Rimborso','🧾'],['Vendita','🏷️'],['Investimenti','📈'],['Lavoretti','🛠️'],['Altro','✨']];
+const CATS=[['Casa','🏠'],['Spesa','🛒'],['Trasporti','🚗'],['Svago','🎬'],['Ristoranti','🍽️'],['Salute','💊'],['Shopping','🛍️'],['Altro','✨'],['Bollette','💡'],['Benzina','⛽'],['Bar e caffè','☕'],['Abbonamenti','📱'],['Vestiti','👕'],['Tecnologia','💻'],['Viaggi','✈️'],['Sport','🏋️'],['Istruzione','🎓'],['Regali','🎁'],['Animali','🐾'],['Bellezza','💇']];
+const ICATS=[['Stipendio','💼'],['Bonus','🎉'],['Regalo','🎁'],['Rimborso','🧾'],['Vendita','🏷️'],['Investimenti','📈'],['Lavoretti','🛠️'],['Altro','✨'],['Paghetta','💶'],['Affitti','🔑'],['Interessi','🏦'],['Vincite','🍀']];
 const CAT=k=>k==='i'?ICATS:CATS;
-const CL=['#2a78d6','#eb6834','#1baf7a','#eda100','#e87ba4','#008300','#6250d6','#e34948'];
-const CD=['#3987e5','#d95926','#199e70','#c98500','#d55181','#008300','#9085e9','#e66767'];
+const ORD={u:[1,0,8,2,9,4,10,3,5,6,11,12,13,14,15,16,17,18,19,7],i:[0,1,8,2,3,4,5,9,10,6,11,7]};
+const MAINU=[...ORD.u.slice(0,11),7];
+const CL=['#2a78d6','#eb6834','#1baf7a','#eda100','#e87ba4','#008300','#6250d6','#e34948','#0e9aa7','#8b5e34','#7f9a13','#c2358a','#4a5fd6','#5b6b7c','#8e4aa8','#55b30f','#3fa9f5','#d1913c','#b0463a','#2e8b8b'];
+const CD=['#3987e5','#d95926','#199e70','#c98500','#d55181','#008300','#9085e9','#e66767','#2fc0cd','#b78559','#a3bf2e','#e063ae','#7a8cf2','#8a9bad','#b878d0','#7bd63a','#6cc0ff','#e3ad63','#d97365','#53b3b3'];
 const SYM={EUR:'€',USD:'$',GBP:'£',CHF:'CHF'};
 const TH={chiaro:['Chiaro','#f3f4f6','#ffffff','#111318','#6b7280','#e5e7eb','#111318','#ffffff',0,'#e9ebef'],
 salvia:['Salvia','#edf2ee','#fbfdfb','#15201a','#64756b','#dbe5dd','#2f6f57','#ffffff',0,'#dfe9e1'],
@@ -321,7 +325,7 @@ const mhead=k=>`<div class="mnav"><button class="ib" data-n="-1" aria-label="Mes
 const isDark=()=>{const t=resolveTh();return TH[t][8]===1};
 const resolveTh=()=>PR.th==='auto'?(matchMedia('(prefers-color-scheme:dark)').matches?'notte':'chiaro'):(TH[PR.th]?PR.th:'chiaro');
 const cc=i=>(isDark()?CD:CL)[i];
-const cats=a=>{const r=Array(8).fill(0);a.forEach(e=>r[e.c]+=e.a);return r};
+const cats=a=>{const r=Array(20).fill(0);a.forEach(e=>r[e.c]+=e.a);return r};
 function niceMax(v){const u=Math.max(v/100,30),rough=u/3,p=Math.pow(10,Math.floor(Math.log10(rough))),f=rough/p,s=(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p;return{step:s*100,max:s*300}}
 
 /* ---------- aspetto ---------- */
@@ -473,20 +477,26 @@ const TY=multi?[['u','Spesa'],['i','Entrata'],['t','Giroconto']]:[['u','Spesa'],
 const S=mkSheet(`${hd(e?'Modifica movimento':'Nuovo movimento')}
 <div class="tp" id="tp" style="--n:${TY.length}"><i></i>${TY.map(t=>`<button data-ty="${t[0]}">${t[1]}</button>`).join('')}</div>
 <div class="amtin"><label class="lbl" for="sa" id="sl" style="text-align:center"></label><input type="text" id="sa" inputmode="decimal" placeholder="0,00" autocomplete="off" value="${e?(e.a/100).toFixed(2).replace('.',','):P0.a?(P0.a/100).toFixed(2).replace('.',','):''}"></div>
-<div id="cw"><label class="lbl">Categoria</label><div class="cg" id="cg"></div></div>
+<div id="cw"><label class="lbl">Categoria</label><div class="cg" id="cg"></div><div id="cm"></div></div>
 <div id="aw"></div>
 <div class="fg"><label class="lbl">Giorno</label><div class="dr"><button class="dq" data-q="${todayIso}">Oggi</button><button class="dq" data-q="${ieri}">Ieri</button><input type="date" id="sd" value="${d0}"></div></div>
 <div class="fg"><label class="lbl">Nota (facoltativa)</label><input type="text" id="sn" maxlength="80" value="${esc(e?e.n:P0.n||'')}"></div>
 <p class="err" id="se"></p><button class="go" id="ss"></button>${e?'<button class="txtbtn" id="sx">Elimina movimento</button>':''}`,e?'Modifica movimento':'Nuovo movimento');
 const el=S.el,q=S.q,close=S.close;
 const paintBtn=()=>{const a=parseAmt(q('#sa').value),b=q('#ss');b.className='go'+(typ==='i'?' in':'');b.textContent=(e?'Salva modifiche':typ==='i'?'Aggiungi entrata':typ==='t'?'Sposta':'Aggiungi spesa')+(a?' · '+money(a):'')};
-const paintCats=()=>{q('#cw').style.display=typ==='t'?'none':'';q('#cg').innerHTML=typ==='t'?'':CAT(typ).map((c,i)=>`<button data-k="${i}" class="${i===cat?'on':''}" style="--cc:${cc(i)}"><b>${c[1]}</b>${c[0]}</button>`).join('');q('#cg').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{cat=+b.dataset.k;q('#cg').querySelectorAll('[data-k]').forEach(x=>x.classList.toggle('on',x===b))})};
+let showAll=!!(typ==='u'&&!MAINU.includes(cat));
+const paintCats=()=>{q('#cw').style.display=typ==='t'?'none':'';if(typ==='t'){q('#cg').innerHTML='';q('#cm').innerHTML='';return}
+const ord=ORD[typ==='i'?'i':'u'],many=ord.length>12,list=many&&!showAll?ord.filter(x=>MAINU.includes(x)):ord;
+q('#cg').innerHTML=list.map(i=>{const c=CAT(typ)[i];return`<button data-k="${i}" class="${i===cat?'on':''}" style="--cc:${cc(i)}"><b>${c[1]}</b><span>${c[0]}</span></button>`}).join('');
+q('#cm').innerHTML=many?`<button class="more" id="cmore">${showAll?'Meno categorie':'Altre categorie'}</button>`:'';
+const mb=q('#cmore');if(mb)mb.onclick=()=>{showAll=!showAll;paintCats()};
+q('#cg').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{cat=+b.dataset.k;q('#cg').querySelectorAll('[data-k]').forEach(x=>x.classList.toggle('on',x===b))})};
 const paintAcc=()=>{if(!multi){q('#aw').innerHTML='';return}const row=(sel,at)=>AC.map(a=>`<button class="ac ${a.id===sel?'on':''}" data-${at}="${a.id}">${a.e} ${esc(a.n)}</button>`).join('');
 q('#aw').innerHTML=typ==='t'?`<div class="fg"><label class="lbl">Da</label><div class="acs">${row(wf,'wf')}</div></div><div class="fg"><label class="lbl">A</label><div class="acs">${row(wt2,'wt')}</div></div>`:`<div class="fg"><label class="lbl">Conto</label><div class="acs">${row(wf,'wf')}</div></div>`;
 q('#aw').querySelectorAll('[data-wf]').forEach(b=>b.onclick=()=>{wf=b.dataset.wf;paintAcc()});q('#aw').querySelectorAll('[data-wt]').forEach(b=>b.onclick=()=>{wt2=b.dataset.wt;paintAcc()})};
 const paint=()=>{q('#tp').dataset.ty=typ;q('#tp').querySelectorAll('[data-ty]').forEach(b=>b.classList.toggle('on',b.dataset.ty===typ));q('#sl').textContent=(typ==='i'?'Quanto hai incassato?':typ==='t'?'Quanto sposti?':'Quanto hai speso?')+' ('+sym()+')';q('#sa').className=typ==='i'?'in':'';q('#sn').placeholder=typ==='i'?'es. Stipendio di '+MN[+ym.slice(5)-1].toLowerCase():typ==='t'?'es. Metto da parte':'es. Pizza con gli amici';paintCats();paintAcc();paintBtn()};
 const chips=()=>el.querySelectorAll('.dq').forEach(b=>b.classList.toggle('on',b.dataset.q===q('#sd').value));
-q('#tp').querySelectorAll('[data-ty]').forEach(b=>b.onclick=()=>{if(typ===b.dataset.ty)return;typ=b.dataset.ty;cat=(typ==='i'?PR.li:PR.lc)||0;paint()});
+q('#tp').querySelectorAll('[data-ty]').forEach(b=>b.onclick=()=>{if(typ===b.dataset.ty)return;typ=b.dataset.ty;cat=(typ==='i'?PR.li:PR.lc)||0;showAll=typ==='u'&&!MAINU.includes(cat);paint()});
 el.querySelectorAll('.dq').forEach(b=>b.onclick=()=>{q('#sd').value=b.dataset.q;chips()});q('#sd').oninput=chips;
 q('#sa').addEventListener('input',paintBtn);
 q('#ss').onclick=()=>{const a=parseAmt(q('#sa').value),d=q('#sd').value,n=q('#sn').value.trim(),er=q('#se');
